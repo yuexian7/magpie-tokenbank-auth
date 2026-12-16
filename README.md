@@ -9,7 +9,7 @@ TokenBank 的 Magpie/OpenCode 供应商插件：支持邀请浏览器登录、�
 - 邮箱密码登录支持自动续登：只有明确选择“保存并自动续登”才在宿主凭据中保存密码，默认不保存。续登重新调用服务器 login，验证同一 `user.id` 后才写回。
 - 也可粘贴 `sk-gl-...` 或 `sk-...` API Key。可选填写 `tb_portal_session` 的**纯值**，用于余额和签到；插件逐把取回本人 key 验证其与粘贴的 key 一致，不匹配不保存。
 - 实时列出 `/v1/models`；门户可用时补充显示名称、上下文、输出上限、推理档位及逐组协议。不按模型名猜协议或能力。
-- 用量窗口：账户余额、托管累计收益/收益率、MT 价格、较四小时前变化、MT 持仓。行情与投资窗口为 `aside`，不影响调用额度判断。
+- 用量窗口：账户余额、今日用量、托管累计收益/收益率、MT 价格、较四小时前变化、MT 持仓。今日用量读取余额流水：今天最后一笔余额减去今天之前（昨天最后一笔）的余额。行情与投资窗口为 `aside`，不影响调用额度判断。
 - 每日签到：先查状态，已签到不重复领取；奖励优先以签到前后账户余额差读取，不硬编码 `$0.10`。
 
 ## 安装与使用
@@ -41,6 +41,7 @@ npm test
 | `POST /api/portal/checkin` | 领取签到；不是 `/checkin/claim` |
 | `GET /api/portal/wordcoin/market?history_buckets=245` | `quote_micros`、`wc_per_mt`、`history` |
 | `GET /api/portal/wordcoin/account` | `balance_nano_wc`，MT 持仓 |
+| `GET /api/portal/ledger?page=1&page_size=100` | `entries[].balance_after_nano_usd`、`created_at_ms`，计算今日用量 |
 
 门户信封 `{code,message,data}` 的 `code=0` 表示成功；API key 和门户会话是两种独立凭据，绝不把 cookie 当 Bearer key。
 
@@ -49,7 +50,8 @@ npm test
 - MT/$：`quote_micros / wc_per_mt / 1e6`；例如 `621829110 / 40 / 1e6 = 15.5457`，窗口显示 `15.55 MT/$`。
 - MT 持仓：`balance_nano_wc / wc_per_mt / 1e9`。未提供换算单位时使用上游默认 `40 WC/MT`。
 - 四小时变化：当前 `quote_micros / 基线quote_micros - 1`。基线取当前市场桶前四小时、最多允许相差一个采样间隔的最近真实报价；沿用上一报价的桶仍是真实有效的当时价格。不足四小时显示未知，不用更短历史替代、不反转 nanoUSD 价格方向。
-- 模型 `cost` / `rate` / `free` 只接受接口明确提供的数据。当前实测目录未提供价格或倍率，上游没有已确认的价格接口；插件不硬编码 0.4x，也不把未知/倍率 0 当免费。
+- 今日用量：`今日最后一笔 balance_after_nano_usd / 1e9 - 今日零点前最后一笔 balance_after_nano_usd / 1e9`。没有今日流水时为 `$0`，缺少历史基线时显示未知。
+- 模型 `cost` / `rate` / `free` 只接受接口明确提供的数据。当前实测目录未提供价格或倍率，上游没有已确认的价格接口；插件不硬编码 0.4x，也不把未知/倍率 0 当免费。未公开的倍率不显示标签。
 
 ## 会话、并发和限制
 

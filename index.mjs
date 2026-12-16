@@ -1,4 +1,4 @@
-import { API, PANEL, PROVIDER, INVITE_URL, SIGN_IN_URL, trim, cookieValue, keyOf, portalSessionOf, callJSON, portal, getMe, takeSession, accessKey, verifyKeyCookie, accountLabel, buildUsage, toModel } from "./api.mjs"
+import { API, PANEL, PROVIDER, INVITE_URL, SIGN_IN_URL, trim, cookieValue, keyOf, portalSessionOf, callJSON, portal, getMe, takeSession, accessKey, verifyKeyCookie, accountLabel, buildUsage, todayUsage, toModel } from "./api.mjs"
 import * as browserDefault from "./browser.mjs"
 export { PROVIDER }
 export const PROVIDER_NAME = "TokenBank"
@@ -132,8 +132,8 @@ export async function buildPlugin(input = {}, options = {}) {
         try {
           const me = await getMe(cookie, requestOptions)
           if (auth.metadata?.userId != null && String(me.user.id) !== String(auth.metadata.userId)) return { windows: [], signIn: "kept", error: "TokenBank 门户账户不匹配，未读取其他账户的余额" }
-          const [market, holding] = await Promise.all([portal("/wordcoin/market?history_buckets=245", cookie, requestOptions).catch(() => null), portal("/wordcoin/account", cookie, requestOptions).catch(() => null)])
-          return buildUsage(me, market ?? {}, holding)
+          const [market, holding, today] = await Promise.all([portal("/wordcoin/market?history_buckets=245", cookie, requestOptions).catch(() => null), portal("/wordcoin/account", cookie, requestOptions).catch(() => null), todayUsage(cookie, requestOptions).catch(() => null)])
+          return buildUsage(me, market ?? {}, holding, today)
         } catch (error) { return { windows: [], signIn: error.signIn === "expired" ? "expired" : "kept", error: error.signIn === "expired" ? "TokenBank 门户登录已过期，请重新登录；API Key 保留" : "TokenBank 用量暂不可用" } }
       },
       async checkin(getAuth) {

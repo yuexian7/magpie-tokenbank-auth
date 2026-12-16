@@ -74,6 +74,34 @@ export async function verifyKeyCookie(key, cookie, options = {}) {
   throw new Error("API Key 与门户账户不匹配，未保存该会话")
 }
 
+/** Portal balance ledger page, newest first: {entries,total,page,page_size}. */
+export async function ledgerPage(cookie, page, pageSize, options = {}) {
+  return portal(`/ledger?page=${page}&page_size=${pageSize}`, cookie, options)
+}
+
+/** Today usage = today last ledger balance - last ledger balance before local midnight. */
+export async function todayUsage(cookie, options = {}, now = Date.now()) {
+  const d = new Date(now), todayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const pageSize = 100
+  const entries = []
+  for (let page = 1; page <= 50; page++) {
+    const data = await ledgerPage(cookie, page, pageSize, options)
+    const batch = Array.isArray(data?.entries) ? data.entries : []
+    entries.push(...batch)
+    if (batch.length < pageSize) break
+    const oldest = Math.min(...batch.map(e => number(e.created_at_ms) ?? Infinity))
+    if (oldest < todayStart) break
+  }
+  const valid = entries.filter(e => number(e.created_at_ms) !== undefined && number(e.balance_after_nano_usd) !== undefined)
+  if (!valid.length) return undefined
+  valid.sort((a, b) => Number(b.created_at_ms) - Number(a.created_at_ms))
+  const today = valid.find(e => Number(e.created_at_ms) >= todayStart)
+  const base = valid.find(e => Number(e.created_at_ms) < todayStart)
+  if (!base) return undefined
+  const current = Number(today ? today.balance_after_nano_usd : base.balance_after_nano_usd)
+  return { used: (current - Number(base.balance_after_nano_usd)) / 1e9, baseAt: Number(base.created_at_ms), at: today ? Number(today.created_at_ms) : todayStart }
+}
+
 /** Quote is MT per dollar after quote_micros/(wc_per_mt*1e6), not inverse nanoUSD price. */
 export function marketStats(market = {}) {
   const wc = number(market.wc_per_mt) ?? 40
@@ -91,13 +119,16 @@ export function marketStats(market = {}) {
 }
 
 /** Build Magpie quota windows, keeping unknown quantities unknown and investments aside. */
-export function buildUsage(me, market, holding) {
+export function buildUsage(me, market, holding, today) {
   const stats = marketStats(market)
   const balance = dollars(me?.account?.balance_nano_usd)
   const earned = dollars(me?.account?.total_earned_nano_usd)
   const windows = []
   if (balance !== undefined) windows.push({ name: "账户余额", balance, unit: "$", display: "$" + balance.toFixed(4) + " · 未提供到期时间" })
   else windows.push({ name: "账户余额", display: "未提供余额" })
+  // Today's spend = today's last ledger balance minus the last balance before today.
+  if (today && Number.isFinite(today.used)) windows.push({ name: "今日用量", display: (today.used < 0 ? "-$" : "$") + Math.abs(today.used).toFixed(4), aside: true })
+  else windows.push({ name: "今日用量", display: "未知（余额流水不足）", aside: true })
   if (earned !== undefined) windows.push({ name: "托管累计收益", balance: earned, unit: "$", aside: true })
   const rate = number(me?.deposit_rate_micros)
   if (rate !== undefined) windows.push({ name: "托管收益率", display: ((rate / 1e6 - 1) * 100).toFixed(3) + "%（按上游消耗返还，非定期利息）", aside: true })
@@ -114,7 +145,6 @@ export function toModel(row) {
   const model = { id, providerID: PROVIDER, name: trim(row.display_name || row.name) || id, api: { id, url: API, npm: "@ai-sdk/openai-compatible" } }
   if (row.cost && typeof row.cost === "object") model.cost = { ...row.cost }
   if (row.rate !== undefined && row.rate !== null && row.rate !== 0) model.rate = row.rate
-  else model.tag = "倍率未公开"
   if (row.free === true) model.free = true
   const context = number(row.context_window), output = number(row.max_tokens)
   if (context !== undefined || output !== undefined) model.limit = { ...(context !== undefined ? { context } : {}), ...(output !== undefined ? { output } : {}) }

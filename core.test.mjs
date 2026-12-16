@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { cookieValue, callJSON, getMe, accessKey, verifyKeyCookie, marketStats, buildUsage, toModel } from "./api.mjs"
+import { cookieValue, callJSON, getMe, accessKey, verifyKeyCookie, marketStats, buildUsage, todayUsage, toModel } from "./api.mjs"
 const response = data => new Response(JSON.stringify({code:0,data}), {headers:{"content-type":"application/json"}})
 test("cookie validation and exact-origin requests prevent credential leaks", async () => {
   for (const c of ["", "a;b", "x\ny", "tb_portal_session=abc"]) assert.throws(()=>cookieValue(c))
@@ -34,6 +34,20 @@ test("investment windows never affect routing and missing data is not zero",()=>
   assert.equal(buildUsage({user:{id:7}},undefined,undefined).windows[0].balance,undefined)
 })
 test("unreported prices and rates remain unknown rather than free",()=>{
-  const model=toModel({id:"test"});assert.equal(model.cost,undefined);assert.equal(model.free,undefined);assert.equal(model.rate,undefined)
+  const model=toModel({id:"test"});assert.equal(model.cost,undefined);assert.equal(model.free,undefined);assert.equal(model.rate,undefined);assert.equal(model.tag,undefined)
   assert.equal(toModel({id:"test",rate:0.5}).rate,0.5)
+})
+test("today usage subtracts last balance before midnight from today's last balance",async()=>{
+  const now=new Date(2026,11,17,12).getTime(), todayStart=new Date(2026,11,17).getTime(), yesterday=todayStart-3600000
+  const entries=[{id:3,created_at_ms:now,balance_after_nano_usd:3100000000},{id:2,created_at_ms:todayStart+1000,balance_after_nano_usd:3300000000},{id:1,created_at_ms:yesterday,balance_after_nano_usd:3500000000}]
+  const out=await todayUsage("cookie",{fetchImpl:async()=>response({entries,total:3,page:1,page_size:100})},now)
+  assert.equal(out.used,-0.4)
+  const none=await todayUsage("cookie",{fetchImpl:async()=>response({entries:[{id:1,created_at_ms:yesterday,balance_after_nano_usd:3500000000}],total:1})},now)
+  assert.equal(none.used,0)
+  assert.equal(await todayUsage("cookie",{fetchImpl:async()=>response({entries:[]})},now),undefined)
+})
+test("today usage appears as an aside window without affecting routing",()=>{
+  const out=buildUsage({user:{id:7},account:{balance_nano_usd:3100000000}},{},{},{used:0.1234})
+  const w=out.windows.find(x=>x.name==="今日用量");assert.equal(w.display,"$0.1234");assert.equal(w.aside,true)
+  assert.equal(buildUsage({user:{id:7}},{},{},undefined).windows.find(x=>x.name==="今日用量").display,"未知（余额流水不足）")
 })

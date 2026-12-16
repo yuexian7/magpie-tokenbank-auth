@@ -1,6 +1,6 @@
 {
   "name": "magpie-tokenbank-auth",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "TokenBank Magpie/OpenCode provider：邀请浏览器登录、邮箱密码/API Key、自动续登、实时模型、余额、托管收益、MT 行情持仓和每日签到。",
   "type": "module",
   "main": "./opencode.mjs",
@@ -44,7 +44,7 @@
   },
   "magpie": {
     "name": "TokenBank",
-    "icon": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20192%20192%22%20role%3D%22img%22%20aria-label%3D%22TokenBank%22%3E%3Crect%20width%3D%22192%22%20height%3D%22192%22%20rx%3D%2238%22%20fill%3D%22%23092f2a%22%2F%3E%3Cpath%20d%3D%22M38%2056h116v22H108v68H84V78H38z%22%20fill%3D%22%23d7fbe8%22%2F%3E%3Cpath%20d%3D%22M130%20106h24v40h-24z%22%20fill%3D%22%2359cdb1%22%2F%3E%3C%2Fsvg%3E",
+    "icon": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20role%3D%22img%22%20aria-label%3D%22TokenBank%22%3E%3Ctitle%3ETokenBank%3C%2Ftitle%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%23ff4f1f%22%2F%3E%3Cg%20fill%3D%22%23f5f5f2%22%3E%3Cpath%20d%3D%22M13.3%2025.8L32%2016.4L50.7%2025.8V29.3H13.3Z%22%2F%3E%3Crect%20x%3D%2213.3%22%20y%3D%2232.9%22%20width%3D%2212.9%22%20height%3D%2218.2%22%20rx%3D%222.2%22%2F%3E%3Crect%20x%3D%2237.8%22%20y%3D%2232.9%22%20width%3D%2212.9%22%20height%3D%2218.2%22%20rx%3D%222.2%22%2F%3E%3Crect%20x%3D%2213.3%22%20y%3D%2247.1%22%20width%3D%2237.3%22%20height%3D%224%22%20rx%3D%222%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E",
     "summary": {
       "zh": "TokenBank：浏览器邀请登录或 API Key，实时模型、余额、托管收益、MT行情持仓和每日签到。",
       "en": "TokenBank browser/API-key sign-in, live models, balance, deposit earnings, MT market/holdings and daily check-in."
