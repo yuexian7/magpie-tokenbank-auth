@@ -1,6 +1,6 @@
 # TokenBank · Magpie / OpenCode
 
-通过 TokenBank 门户使用账号自己的 API Key。Provider ID：`tokenbank`。
+TokenBank 的 Magpie/OpenCode 供应商插件：支持邀请浏览器登录、邮箱密码登录与 API Key，自动续登，实时模型与协议，余额/托管收益/MT 行情与持仓、每日签到。Provider ID：`tokenbank`。
 
 ## 功能
 
