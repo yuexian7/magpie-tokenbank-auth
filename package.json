@@ -1,0 +1,56 @@
+{
+  "name": "magpie-tokenbank-auth",
+  "version": "0.1.0",
+  "description": "TokenBank Magpie/OpenCode provider：独立浏览器邀请登录、API Key、实时模型、余额、托管收益、MT行情持仓和签到。",
+  "type": "module",
+  "main": "./opencode.mjs",
+  "exports": {
+    ".": "./opencode2.mjs",
+    "./api": "./api.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "api.mjs",
+    "browser.mjs",
+    "opencode.mjs",
+    "opencode2.mjs",
+    "README.md",
+    "LICENSE",
+    "icon.svg"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check index.mjs && node --check api.mjs && node --check browser.mjs && node --check opencode.mjs && node --check opencode2.mjs"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "auth",
+    "magpie",
+    "magpie-plugin",
+    "tokenbank"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuexian7/magpie-tokenbank-auth.git"
+  },
+  "homepage": "https://github.com/yuexian7/magpie-tokenbank-auth#readme",
+  "bugs": {
+    "url": "https://github.com/yuexian7/magpie-tokenbank-auth/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "magpie": {
+    "name": "TokenBank",
+    "icon": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20192%20192%22%20role%3D%22img%22%20aria-label%3D%22TokenBank%22%3E%3Crect%20width%3D%22192%22%20height%3D%22192%22%20rx%3D%2238%22%20fill%3D%22%23092f2a%22%2F%3E%3Cpath%20d%3D%22M38%2056h116v22H108v68H84V78H38z%22%20fill%3D%22%23d7fbe8%22%2F%3E%3Cpath%20d%3D%22M130%20106h24v40h-24z%22%20fill%3D%22%2359cdb1%22%2F%3E%3C%2Fsvg%3E",
+    "summary": {
+      "zh": "TokenBank：浏览器邀请登录或 API Key，实时模型、余额、托管收益、MT行情持仓和每日签到。",
+      "en": "TokenBank browser/API-key sign-in, live models, balance, deposit earnings, MT market/holdings and daily check-in."
+    },
+    "options": {
+      "invite": true
+    }
+  }
+}

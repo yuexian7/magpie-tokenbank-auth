@@ -1,0 +1,8 @@
+_research/
+node_modules/
+*.tgz
+.wb-*.json
+.env
+.env.*
+coverage/
+*.log
