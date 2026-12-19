@@ -138,20 +138,27 @@ export async function buildPlugin(input = {}, options = {}) {
       },
       async checkin(getAuth) {
         const auth = await getAuth(), cookie = portalSessionOf(auth)
-        if (!cookie) return { outcome: "inactive", message: "签到需要同账户门户会话，请通过浏览器登录或补充 Cookie" }
+        if (!cookie) return { outcome: "ineligible", message: "签到需要同账户门户会话，请通过浏览器登录或补充 Cookie；仅 API Key 不能领取门户奖励" }
+        let checkingActivity = false
         try {
           const before = await getMe(cookie, requestOptions)
           if (auth.metadata?.userId != null && String(before.user.id) !== String(auth.metadata.userId)) return { outcome: "failed", message: "门户账户不匹配" }
+          checkingActivity = true
           const status = await portal("/checkin/status", cookie, requestOptions)
-          if (status.enabled === false) return { outcome: "inactive" }
+          if (status?.enabled === false) return { outcome: "inactive", message: "TokenBank 当前未开放签到活动；登录不等于领取每日奖励" }
           if (status.checked_today === true) return { outcome: "done", ...(status.streak != null ? { streak: status.streak } : {}) }
-          await portal("/checkin", cookie, { ...requestOptions, method: "POST", body: {} })
-          const after = await portal("/checkin/status", cookie, requestOptions)
+          // Match the official portal client: bodyless POST. Its confirmed result
+          // remains authoritative even if a subsequent status read fails.
+          const claimed = await portal("/checkin", cookie, { ...requestOptions, method: "POST" })
+          const after = claimed?.checked_today === true ? claimed : await portal("/checkin/status", cookie, requestOptions)
           const me = await getMe(cookie, requestOptions).catch(() => null)
           const delta = me ? (Number(me.account?.balance_nano_usd) - Number(before.account?.balance_nano_usd)) / 1e9 : NaN
           if (after.checked_today !== true) return { outcome: "failed", message: "TokenBank 未确认签到成功，请到门户核对" }
           return { outcome: "claimed", ...(delta > 0 && Number.isFinite(delta) ? { credit: delta } : {}), ...(after.streak != null ? { streak: after.streak } : {}) }
-        } catch (error) { return { outcome: error.status === 403 ? "captcha" : "failed", message: error.status === 403 ? "请到 TokenBank 门户完成验证后签到" : "TokenBank 签到失败，请稍后重试", ...(error.signIn ? { signIn: error.signIn } : {}) } }
+        } catch (error) {
+          if (checkingActivity && [404, 405, 410].includes(error.status)) return { outcome: "inactive", message: "TokenBank 当前未提供签到接口，请在门户核对奖励活动；插件不会虚报登录赠送 $0.10" }
+          return { outcome: error.status === 403 ? "captcha" : "failed", message: error.signIn === "expired" ? "TokenBank 门户登录已过期，请重新登录后签到；API Key 仍保留" : error.status === 403 ? "请到 TokenBank 门户完成验证后签到" : "TokenBank 签到失败" + (error.status ? "（HTTP " + error.status + "）" : "：网络请求失败或超时") + "，请到门户核对后重试", ...(error.signIn ? { signIn: error.signIn } : {}) }
+        }
       },
       async action(_getAuth, _provider, { id } = {}) { if (id === "portal") return { url: PANEL }; if (id === "register") return { url: invite() ? INVITE_URL : SIGN_IN_URL }; throw new Error("未知 TokenBank 操作") },
     },

@@ -1,6 +1,6 @@
 {
   "name": "magpie-tokenbank-auth",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "TokenBank Magpie/OpenCode provider：邀请浏览器登录、邮箱密码/API Key、自动续登、实时模型、余额、托管收益、MT 行情持仓和每日签到。",
   "type": "module",
   "main": "./opencode.mjs",
